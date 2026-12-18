@@ -128,7 +128,9 @@ The "passthrough" init is a PPS routing workaround. The PPS output matrix doesn'
 
 ## FVR Settle Time
 
-Both `fvr_set_adc_buffer_gain()` and `fvr_set_comparator_buffer_gain()` busy-wait on `FVRCONbits.RDY` before returning. The settle time is fast enough that this doesn't cause problems, even when the ADC auto-ranger calls these on every scale change. The blocking is priced in.
+Both gain setters wait for `FVRCONbits.RDY`. For the ADC, **RDY alone does not guarantee a settled reading**. `fvr_set_adc_buffer_gain()` also waits 256 instruction cycles after RDY when `ADFVR` changes (16 µs at 64 MHz Fosc, longer at lower clocks). Same-gain calls and the comparator path have no extra delay.
+
+On the AT-600ProIIv2 PIC18F57K42 at the 10 W setting, compare FWD at 4× after REV at 1× versus REV at 4×. With the delay before selecting FWD but after RDY, the switched-minus-fixed gap fell from +3.97 counts to −0.03 at 16 µs. Waiting 1 ms *before* writing the gain still left +3.66 counts. This tests one transition and power point, not absolute accuracy or a guaranteed settling bound across devices.
 
 ## Design Philosophy
 
