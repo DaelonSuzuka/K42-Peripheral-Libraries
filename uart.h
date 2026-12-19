@@ -72,16 +72,24 @@ typedef struct {              // default settings
 /* ************************************************************************** */
 // UART buffer helper macros
 
+#define UART_DEFAULT_BUFFER_SIZE 8
+
+// Reject sizes outside [8, 255] at compile time instead of silently using
+// the fallback. Unsigned subtraction puts undersized requests above the limit.
+#define UART_BUFFER_SIZE(size)                                                 \
+    ((unsigned long)(size) - UART_DEFAULT_BUFFER_SIZE <                        \
+             256 - UART_DEFAULT_BUFFER_SIZE ? (long)(size) : -1L)
+
 #define create_tx_buffer(name, config, size)                                   \
     do {                                                                       \
-        static char name##_tx_buffer[size];                                    \
+        static char name##_tx_buffer[UART_BUFFER_SIZE(size)];                  \
         config.tx_buffer = name##_tx_buffer;                                   \
         config.tx_buffer_size = size;                                          \
     } while (0);
 
 #define create_rx_buffer(name, config, size)                                   \
     do {                                                                       \
-        static char name##_rx_buffer[size];                                    \
+        static char name##_rx_buffer[UART_BUFFER_SIZE(size)];                  \
         config.rx_buffer = name##_rx_buffer;                                   \
         config.rx_buffer_size = size;                                          \
     } while (0);

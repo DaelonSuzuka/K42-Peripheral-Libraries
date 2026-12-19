@@ -65,12 +65,15 @@ void LONG(_tx_char)(char data) {
 // UART receive
 
 void __interrupt(irq(SHORT(RX)), high_priority) LONG(_rx_ISR)() {
-    if (SHORT(ERRIRbits.PERIF)) {
-        char trashcan = SHORT(RXB);
-        SHORT(ERRIRbits.PERIF) = 0;
+    // Error flags describe the front byte. Reading RXB advances the FIFO.
+    if (SHORT(ERRIRbits.PERIF) || SHORT(ERRIRbits.FERIF)) {
+        (void)SHORT(RXB);
     } else {
         rx_buffer_write(SHORT(RXB));
     }
+
+    // Reading RXB frees a slot. Clear overrun even if the byte was discarded.
+    SHORT(ERRIRbits.RXFOIF) = 0;
 }
 
 char LONG(_rx_char)(void) {
@@ -160,7 +163,7 @@ static const uint16_t baudTable[] = {
     138,  // 115200
     68,   // 230400
     34,   // 460800
-    17,   // 921600
+    16,   // 921600 (941176 at 64 MHz, +2.12%)
     15,   // 1,000,000
     12,   // 1,230,000
     11,   // 1,333,333
@@ -187,9 +190,8 @@ static void LONG(_pps_init)(void) {
     }
 }
 
-#define DEFAULT_BUFFER_SIZE 8
-static char default_tx_buffer[DEFAULT_BUFFER_SIZE];
-static char default_rx_buffer[DEFAULT_BUFFER_SIZE];
+static char default_tx_buffer[UART_DEFAULT_BUFFER_SIZE];
+static char default_rx_buffer[UART_DEFAULT_BUFFER_SIZE];
 
 uart_interface_t LONG(_init)(uart_config_t *config) {
     _config = *config;
@@ -197,17 +199,18 @@ uart_interface_t LONG(_init)(uart_config_t *config) {
     LONG(_baud_select)(_config.baud);
     LONG(_pps_init)();
 
-    if (!_config.tx_buffer || _config.tx_buffer_size < DEFAULT_BUFFER_SIZE) {
+    if (!_config.tx_buffer || _config.tx_buffer_size < UART_DEFAULT_BUFFER_SIZE) {
         _config.tx_buffer = default_tx_buffer;
-        _config.tx_buffer_size = DEFAULT_BUFFER_SIZE;
+        _config.tx_buffer_size = UART_DEFAULT_BUFFER_SIZE;
     }
     tx_buffer_init(_config.tx_buffer, _config.tx_buffer_size);
-    if (!_config.rx_buffer || _config.rx_buffer_size < DEFAULT_BUFFER_SIZE) {
+    if (!_config.rx_buffer || _config.rx_buffer_size < UART_DEFAULT_BUFFER_SIZE) {
         _config.rx_buffer = default_rx_buffer;
-        _config.rx_buffer_size = DEFAULT_BUFFER_SIZE;
+        _config.rx_buffer_size = UART_DEFAULT_BUFFER_SIZE;
     }
     rx_buffer_init(_config.rx_buffer, _config.rx_buffer_size);
 
+    SHORT(CON2bits).RUNOVF = 1; // Stay synchronized while the RX FIFO is full.
     SHORT(CON0bits).BRGS = 1; // Baud Rate is set to high speed
     if (_config.txPin) {
         SHORT(CON0bits).TXEN = 1; // Transmit is enabled

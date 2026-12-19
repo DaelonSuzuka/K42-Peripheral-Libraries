@@ -5,32 +5,28 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Open
 
-- **[UART RX ISR](../src/uart_impl.h): hardware FIFO overflow can stop reception.**
-  The 2026-07-27 benign assessment confused the software ring's drop-newest
-  behavior with hardware recovery. K42 DS40001919G §§31.2.2.6, 31.10 and
-  registers 31-3/31-4: `RUNOVF` resets to zero. A third unread character
-  stops the shifter; read `UxRXB` to free space **and clear `RXFOIF`**.
-  Q41 and Q43 also specify both actions. Only the destructive port reset
-  currently clears the flag. `RUNOVF=1` preserves synchronization but does
-  not by itself recover lost bytes or clear the error. `FERIF` is unchecked.
-  In the AT-200 development build at 64 MHz, XC8 2.45, MPLAB SIM measured
-  438 cycles inside `scan_buttons()` with nested interrupts disabled. At
-  1 Mbaud 8N1 three characters can complete 160 cycles apart within that
-  interval, even with an empty software ring. This is a timing counterexample,
-  not a hardware reproduction.
 - **uart_impl.h baud table assumes 64 MHz FOSC**: `baudTable[]` values are only
   correct at 64 MHz HFINTOSC with BRGS=1. No compile-time guard. Same class as
-  the `delay_us()` clock dependency noted in project roadmaps. Even at 64 MHz,
-  `_921600` uses BRG 17 (888,889 baud, −3.55%); 16 gives 941,176 (+2.12%).
-- **Buffer size narrowing**: the `create_*_buffer` macros allocate the requested
-  size, but the config and ring sizes are bytes. 256 becomes zero and selects
-  the eight-byte fallback (seven usable). The 200 uses 128.
+  the `delay_us()` clock dependency noted in project roadmaps.
 - **9-bit address ordering**: `tx_set_address` writes `UxP1` immediately.
   In address mode the new address can pass old data in the software ring or
   `UxTXB`. Drain the queue and wait for `TXMTIF` before changing destinations
   (K42 DS40001919G §31.3). Not used by the AT-200 console.
 
 ## Resolved
+
+- **[UART RX ISR](../src/uart_impl.h): hardware FIFO overflow stopped reception.**
+  The earlier benign assessment confused software drop-newest with hardware
+  recovery. K42 DS40001919G §§31.2.2.6, 31.10: `RUNOVF` defaults to zero.
+  Enable it to preserve synchronization; the ISR samples parity and framing
+  flags, reads `UxRXB` to free a slot, then clears `RXFOIF` even if discarding
+  the byte. Q41 and Q43 also require both actions. This won't prevent loss:
+  the AT-200 button scan alone took 438 cycles in MPLAB SIM (XC8 2.45),
+  enough for three characters to finish 160 cycles apart at 64 MHz, 1 Mbaud
+  8N1 with nested interrupts disabled. Confirm recovery on hardware.
+- **Buffer size narrowing**: 256 became zero, selecting the eight-byte fallback.
+  The [allocation macros](../uart.h) now reject sizes outside 8–255 at compile time.
+- **921600 baud** at 64 MHz: BRG 16 (941,176, +2.12%) replaces 17 (888,889, −3.55%).
 
 - **uart_buffer.h: RX overflow silently emptied the buffer** (fixed 2026-07-27).
   `rx_buffer_write()` (ISR side) had no full-check — `rx_buffer_is_full()`

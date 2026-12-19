@@ -45,7 +45,9 @@ create_rx_buffer(name, config, size)   // RX only
 create_uart_buffers(name, config, size) // Both TX/RX
 ```
 
-The macros create static buffer structs with properly sized TX and RX arrays.
+These macros allocate static arrays. Supply a constant size of 8–255 bytes; one slot stays empty to distinguish full from empty. Invalid sizes fail compilation. TX waits for space; a full software RX ring drops the incoming byte.
+
+Hardware overflow is separate: `RUNOVF` keeps the receiver synchronized, and the RX ISR clears `RXFOIF` after reading `UxRXB`. It discards bytes flagged for parity or framing errors. Reception resumes without a port reset, but missing bytes are not recovered.
 
 ## Interface Usage
 
