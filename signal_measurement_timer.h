@@ -165,6 +165,7 @@ extern uint24_t smt_read(void);
 //
 extern void smt_interrupt_enable(void);
 extern void smt_interrupt_disable(void);
+extern uint8_t smt_interrupt_pending(void);
 extern void smt_clear_interrupt_flag(void);
 
 //

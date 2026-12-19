@@ -12,12 +12,18 @@ void smt_start(void) { SMT1CON1bits.SMT1GO = 1; }
 void smt_stop(void) { SMT1CON1bits.SMT1GO = 0; }
 
 void smt_clear(void) { SMT1TMR = 0; }
-void smt_latch_now(void) { SMT1STATbits.CPRUP = 1; }
+void smt_latch_now(void) {
+    SMT1STATbits.CPRUP = 1;
+    while (SMT1STATbits.CPRUP) {
+        // The request clears when all three capture bytes are ready.
+    }
+}
 uint24_t smt_read(void) { return SMT1CPR; }
 
 //
 void smt_interrupt_enable(void) { SMT1IE = 1; }
 void smt_interrupt_disable(void) { SMT1IE = 0; }
+uint8_t smt_interrupt_pending(void) { return SMT1IF; }
 void smt_clear_interrupt_flag(void) { SMT1IF = 0; }
 
 //
