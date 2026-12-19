@@ -5,18 +5,30 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Open
 
-- **uart_impl.h RX ISR error handling**: only parity (`PERIF`) is handled.
-  Verified benign for overrun (2026-07-27, datasheet lode `pic18f16q41/uart.md`):
-  the 2-byte RX FIFO **discards the incoming byte** on overflow and keeps
-  receiving — no RCSTA/OERR-style lockup on this UART generation, and matches
-  the ring buffer's drop-newest policy. `FERIE`/`PERIE` would suppress `RXIF`
-  when their flags are set, but the driver never enables them. Residual gap:
-  `FERIF` is unchecked, so a framing-errored byte (line noise) is delivered to
-  the ring as data — downstream parsers must tolerate a garbage byte, which the
-  preamble-hunting CI-V parser does.
+- **[UART RX ISR](../src/uart_impl.h): hardware FIFO overflow can stop reception.**
+  The 2026-07-27 benign assessment confused the software ring's drop-newest
+  behavior with hardware recovery. K42 DS40001919G §§31.2.2.6, 31.10 and
+  registers 31-3/31-4: `RUNOVF` resets to zero. A third unread character
+  stops the shifter; read `UxRXB` to free space **and clear `RXFOIF`**.
+  Q41 and Q43 also specify both actions. Only the destructive port reset
+  currently clears the flag. `RUNOVF=1` preserves synchronization but does
+  not by itself recover lost bytes or clear the error. `FERIF` is unchecked.
+  In the AT-200 development build at 64 MHz, XC8 2.45, MPLAB SIM measured
+  438 cycles inside `scan_buttons()` with nested interrupts disabled. At
+  1 Mbaud 8N1 three characters can complete 160 cycles apart within that
+  interval, even with an empty software ring. This is a timing counterexample,
+  not a hardware reproduction.
 - **uart_impl.h baud table assumes 64 MHz FOSC**: `baudTable[]` values are only
   correct at 64 MHz HFINTOSC with BRGS=1. No compile-time guard. Same class as
-  the `delay_us()` clock dependency noted in project roadmaps.
+  the `delay_us()` clock dependency noted in project roadmaps. Even at 64 MHz,
+  `_921600` uses BRG 17 (888,889 baud, −3.55%); 16 gives 941,176 (+2.12%).
+- **Buffer size narrowing**: the `create_*_buffer` macros allocate the requested
+  size, but the config and ring sizes are bytes. 256 becomes zero and selects
+  the eight-byte fallback (seven usable). The 200 uses 128.
+- **9-bit address ordering**: `tx_set_address` writes `UxP1` immediately.
+  In address mode the new address can pass old data in the software ring or
+  `UxTXB`. Drain the queue and wait for `TXMTIF` before changing destinations
+  (K42 DS40001919G §31.3). Not used by the AT-200 console.
 
 ## Resolved
 
