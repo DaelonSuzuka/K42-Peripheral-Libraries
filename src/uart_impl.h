@@ -114,6 +114,23 @@ void LONG(_rx_set_address_mask)(uint16_t mask) {
 
 /* ************************************************************************** */
 
+// Foreground recovery. Mask this port's ISRs before discarding either ring.
+// Leave the baud rate, mode, addresses and locked PPS routing alone.
+static void LONG(_reset)(void) {
+    SHORT(RXIE) = 0;
+    SHORT(TXIE) = 0;
+    SHORT(CON1bits).ON = 0;
+    SHORT(CON0bits).RXEN = 0;
+    SHORT(CON0bits).TXEN = 0;
+    SHORT(ERRIRbits).RXFOIF = 0;
+    rx_buffer_init(_config.rx_buffer, _config.rx_buffer_size);
+    tx_buffer_init(_config.tx_buffer, _config.tx_buffer_size);
+    SHORT(CON0bits).TXEN = _config.txPin != 0;
+    SHORT(CON0bits).RXEN = _config.rxPin != 0;
+    SHORT(CON1bits).ON = 1;
+    SHORT(RXIE) = _config.rxPin != 0;
+}
+
 static uart_interface_t LONG(_create)(void) {
     uart_interface_t interface;
 
@@ -128,6 +145,7 @@ static uart_interface_t LONG(_create)(void) {
     interface.tx_set_address = LONG(_tx_set_address);
     interface.rx_set_address = LONG(_rx_set_address);
     interface.rx_set_address_mask = LONG(_rx_set_address_mask);
+    interface.reset = LONG(_reset);
 
     return interface;
 }

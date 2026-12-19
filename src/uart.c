@@ -3,6 +3,9 @@
 
 /* ************************************************************************** */
 // UART dummy functions
+void dummy_reset(void) {
+    // intentionally empty body
+}
 void dummy_tx_string(const char *string, const char terminator) {
     // intentionally empty body
 }

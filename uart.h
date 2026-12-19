@@ -101,6 +101,7 @@ typedef struct {              // default settings
 */
 // UART dummy functions
 
+extern void dummy_reset(void);
 extern void dummy_tx_string(const char *string, const char terminator);
 extern void dummy_tx_char(char data);
 extern char dummy_rx_char(void);
@@ -117,6 +118,7 @@ typedef struct {
     void (*tx_set_address)(uint16_t address);
     void (*rx_set_address)(uint16_t address);
     void (*rx_set_address_mask)(uint16_t mask);
+    void (*reset)(void); // Discard pending RX/TX without changing pins or baud.
     uart_config_t *config; // must be last so EMPTY_UART_INTERFACE() can work
 } uart_interface_t;
 
@@ -124,7 +126,7 @@ typedef struct {
     static uart_interface_t name = {                                           \
         dummy_tx_string,           dummy_tx_char,        dummy_rx_char,        \
         dummy_rx_available,        dummy_tx_set_address, dummy_rx_set_address, \
-        dummy_rx_set_address_mask,                                             \
+        dummy_rx_set_address_mask, dummy_reset,                                \
     }
 
 /* ************************************************************************** */

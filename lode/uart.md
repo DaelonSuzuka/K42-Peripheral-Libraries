@@ -13,6 +13,7 @@ typedef struct {
     void (*tx_set_address)(uint16_t address);
     void (*rx_set_address)(uint16_t address);
     void (*rx_set_address_mask)(uint16_t mask);
+    void (*reset)(void);
     uart_config_t *config;
 } uart_interface_t;
 ```
@@ -60,6 +61,8 @@ void some_module_init(uart_interface_t *uart) {
 }
 ```
 
+Call `uart.reset()` from the foreground on an initialized interface to discard queued TX/RX and restart that port without reassigning PPS. This is a destructive flush, not a drain. A higher-level parser still needs its own reset.
+
 ## Available UARTs
 
 PIC18 Q41/Q43 devices have up to 5 UARTs (UART1-5). Each UART can be independently configured with different baud rates and pins via PPS.
@@ -78,6 +81,6 @@ If no buffers are provided, the driver uses a minimal 8-byte default buffer. For
 
 ## Key Files
 
-- `uart/uart.c` - Main UART implementation
-- `uart/uart.h` - Public interface and config types
-- `uart/uart_buffer.c` - Circular buffer implementation
+- `src/uart.c` and `src/uart_impl.h` - Dispatch and per-UART implementation
+- `uart.h` - Public interface and config types
+- `src/uart_buffer.h` - Circular buffer implementation
