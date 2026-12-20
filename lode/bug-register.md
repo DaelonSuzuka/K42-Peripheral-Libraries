@@ -20,6 +20,15 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Resolved
 
+- **[UART TX](../src/uart_buffer.h), XC8 2.45 compiled stack**: AT-200 development
+  maps for 18F57K42 and 18LF57K42 assigned both `UARTx_tx_char@data` and
+  `tx_buffer_is_full@head` to `0x0C`. The check overwrote the live argument
+  with the next head index. Single-character output counted modulo 128 while
+  `tx_string` literals survived. Keep the test free of a local index. Check
+  the `.as` for stores across the call, not just C behavior. On the 18F bench
+  `help` returned 282 bytes both ways: check the actual command names over
+  more than one wrap, then `version -j` and fresh JUDI RF across `judi reset`.
+
 - **[Interrupt init](../src/interrupt.c)** skipped PIE0 and PIE10, plus
   PIE11–15 where present. Preload HLVDIE and CLC4IE before calling it;
   both must clear before global enable. Reset defaults hid the omission.

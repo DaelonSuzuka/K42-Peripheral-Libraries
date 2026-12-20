@@ -29,13 +29,12 @@ static bool tx_buffer_is_empty(void) {
 }
 
 static bool tx_buffer_is_full(void) {
-    uint8_t head = tx_buffer.head + 1;
-
-    if (head == tx_buffer.size) {
-        head = 0;
+    // XC8 2.45 overlaid a local next-head byte with UARTx_tx_char's live
+    // argument. Only the foreground moves head; the ISR only moves tail.
+    if ((uint8_t)(tx_buffer.head + 1) == tx_buffer.size) {
+        return tx_buffer.tail == 0;
     }
-
-    return (head == tx_buffer.tail);
+    return (uint8_t)(tx_buffer.head + 1) == tx_buffer.tail;
 }
 
 static void tx_buffer_write(char data) {
