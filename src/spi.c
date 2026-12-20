@@ -12,7 +12,7 @@ void spi1_init(spi_config_t config) {
     SPI1CON1bits.CKP = 1;  // Idle state for SCK is high level
     SPI1CON1bits.FST = 0;  // Delay to first SCK will be at least ½ baud period
     SPI1CON1bits.SSP = 1;  // SS is active-low
-    SPI1CON1bits.SDOP = 0; // SDO is active-low
+    SPI1CON1bits.SDOP = 0; // SDO is active-high
 
     SPI1CON2bits.SSET = 0; // SS(out) is driven to the active state while the
                            // transmit counter is not zero
@@ -33,6 +33,10 @@ static spi_device_t deviceRegistry[MAX_SPI_DEVICES];
 static uint8_t devices = 0;
 
 uint8_t spi1_register_device(spi_device_t device) {
+    if (devices >= MAX_SPI_DEVICES ||
+        (device.slaveSelect.useHardware && !device.slaveSelect.pin)) {
+        return SPI_INVALID_DEVICE;
+    }
     deviceRegistry[devices] = device;
 
     return devices++;
@@ -68,13 +72,28 @@ uint8_t spi1_read_byte(void) {
     return SPI1RXB; //
 }
 
+// CON2 may only change between transfers. The FIFO can be empty while
+// the last byte is still on the wire.
+static void wait_for_idle(void) {
+    while (!SPI1STATUSbits.TXBE || SPI1CON2bits.BUSY) {
+    }
+}
+
 void spi1_exchange_block(uint8_t deviceID, uint8_t *block, uint8_t size) {
+    if (deviceID >= devices || !block || !size) {
+        return;
+    }
+    wait_for_idle();
     select_device(deviceID);
 
     if (deviceRegistry[deviceID].prehook) {
         deviceRegistry[deviceID].prehook();
     }
 
+    // Raw writes (including prehook commands) discard input. An exchange
+    // must store each received byte or RXIF will never arrive.
+    wait_for_idle();
+    SPI1CON2bits.RXR = 1;
     uint8_t *data = block;
     while (size--) {
         SPI1TCNTL = 1;
@@ -86,8 +105,11 @@ void spi1_exchange_block(uint8_t deviceID, uint8_t *block, uint8_t size) {
         *data++ = SPI1RXB;
     }
 
+    wait_for_idle();
+    SPI1CON2bits.RXR = 0;
     if (deviceRegistry[deviceID].posthook) {
         deviceRegistry[deviceID].posthook();
+        wait_for_idle();
     }
 
     clear_device_selection(deviceID);

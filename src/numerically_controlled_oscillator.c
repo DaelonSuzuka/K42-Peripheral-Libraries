@@ -24,8 +24,11 @@ void nco1_set_pulse_frequency_mode(enum nco_pulse_frequency_mode mode) {
 }
 
 void nco1_set_incrementor(uint24_t incrementor) {
-    //
-    NCO1INC = incrementor;
+    // Writing INCL triggers the buffered update on a running NCO. XC8
+    // writes the combined 24-bit register low byte first, so order it here.
+    NCO1INCU = (uint8_t)(incrementor >> 16);
+    NCO1INCH = (uint8_t)(incrementor >> 8);
+    NCO1INCL = (uint8_t)incrementor;
 }
 
 void nco1_enable(void) {
@@ -62,8 +65,9 @@ void nco2_set_pulse_frequency_mode(enum nco_pulse_frequency_mode mode) {
 }
 
 void nco2_set_incrementor(uint24_t incrementor) {
-    //
-    NCO2INC = incrementor;
+    NCO2INCU = (uint8_t)(incrementor >> 16);
+    NCO2INCH = (uint8_t)(incrementor >> 8);
+    NCO2INCL = (uint8_t)incrementor;
 }
 
 void nco2_enable(void) {
@@ -99,8 +103,9 @@ void nco3_set_pulse_frequency_mode(enum nco_pulse_frequency_mode mode) {
 }
 
 void nco3_set_incrementor(uint24_t incrementor) {
-    //
-    NCO3INC = incrementor;
+    NCO3INCU = (uint8_t)(incrementor >> 16);
+    NCO3INCH = (uint8_t)(incrementor >> 8);
+    NCO3INCL = (uint8_t)incrementor;
 }
 
 void nco3_enable(void) {

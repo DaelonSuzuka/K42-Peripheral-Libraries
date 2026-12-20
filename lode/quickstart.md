@@ -124,7 +124,9 @@ The "passthrough" init is a PPS routing workaround. The PPS output matrix doesn'
 
 ## SPI
 
-`spi.c` is a half-implementation. Only send-only (shift register) use has been tested. `spi1_exchange_block()` has blocking busy-wait loops — would need ISR + buffer architecture (like UART) for true bidirectional use. The prehook/posthook device pattern works well for device-specific setup/teardown. The device registry (`spi1_register_device()`) returns an ID for use with `spi1_exchange_block()`.
+[SPI1](../src/spi.c) is partial. Route PPS manually; `spi1_init()` does not consume its config. Raw writes discard incoming bytes. `spi1_exchange_block()` enables receive storage between hooks, waits for each byte, then restores transmit-only mode. Check `spi1_register_device()` for `SPI_INVALID_DEVICE`. Width and data polarity fields are not applied.
+
+Only send-only use has been hardware-tested. Block exchange still needs a loopback test: on K42 MPLAB SIM, even a register-only control left TCNT at 1 and RXIF clear. Waits are unbounded; verify byte order, SS timing and a subsequent send-only transfer before adoption.
 
 ## FVR Settle Time
 

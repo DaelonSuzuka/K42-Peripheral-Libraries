@@ -24,9 +24,11 @@ void end_critical_section(void) {
 /* ************************************************************************** */
 
 void interrupt_init(void) {
+    INTCON0bits.GIE = 0;
     INTCON0bits.IPEN = 0; // Disable priority levels on interrupts
 
-    // Clear all peripheral interrupts
+    // Disable every source. Leave pending flags to the peripheral drivers.
+    PIE0 = 0x0;
     PIE1 = 0x0;
     PIE2 = 0x0;
     PIE3 = 0x0;
@@ -36,6 +38,14 @@ void interrupt_init(void) {
     PIE7 = 0x0;
     PIE8 = 0x0;
     PIE9 = 0x0;
+    PIE10 = 0x0;
+#ifdef PIE11
+    PIE11 = 0x0;
+    PIE12 = 0x0;
+    PIE13 = 0x0;
+    PIE14 = 0x0;
+    PIE15 = 0x0;
+#endif
 
     INTCON0bits.GIE = 1;
 }

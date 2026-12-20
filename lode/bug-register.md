@@ -20,6 +20,19 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Resolved
 
+- **[Interrupt init](../src/interrupt.c)** skipped PIE0 and PIE10, plus
+  PIE11–15 where present. Preload HLVDIE and CLC4IE before calling it;
+  both must clear before global enable. Reset defaults hid the omission.
+- **[HLVD](../src/hlvd.c)** waited for RDY even when disabled. Configure
+  trip point and direction with EN clear; only wait for a new threshold
+  when re-enabling a previously running detector (K42 §39).
+- **[NCO increments](../src/numerically_controlled_oscillator.c)** must be
+  written U, H, L. XC8 2.45 emits L, H, U for a combined assignment. INCL
+  initiates the buffered load when running. Startup sets it before enable.
+- **[SPI1](../src/spi.c)** checked RXIF with receive storage disabled and
+  let registration overrun the four-device array. Block exchanges now enable
+  RXR and guard IDs. [Hardware verification still needed](quickstart.md#spi).
+
 - **[K42 device information](../src/device_information.c)** previously selected
   program flash. DS40001919G Register 13-1 requires REG=x1 for DIA and DCI.
   Read through `read_config_data()` and return to REG=10 for ROM. Verify PCNT

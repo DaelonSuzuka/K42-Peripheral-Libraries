@@ -12,7 +12,8 @@ typedef struct {
     pps_input_t dataInPin;
 } spi_config_t;
 
-// setup
+// Initializes transmit-only mode. The caller still routes the pins via PPS;
+// the config argument is unused.
 extern void spi1_init(spi_config_t config);
 
 /* -------------------------------------------------------------------------- */
@@ -36,8 +37,8 @@ typedef struct {
     void (*posthook)(void);
 } spi_device_t;
 
-// register a new device
-// returns the deviceID for the new device
+// Returns a device ID, or SPI_INVALID_DEVICE if full or hardware SS lacks a pin.
+#define SPI_INVALID_DEVICE 0xFF
 extern uint8_t spi1_register_device(spi_device_t device);
 
 /* -------------------------------------------------------------------------- */
