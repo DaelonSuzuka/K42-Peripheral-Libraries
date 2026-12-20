@@ -1,19 +1,25 @@
 #include "pps.h"
 #include "pic_header.h"
 #include "pps_values.h"
+#include "interrupt.h"
 
 /* ************************************************************************** */
 
+// An interrupt between the keys and the bit change can cancel the sequence.
 void pps_unlock(void) {
+    begin_critical_section();
     PPSLOCK = 0x55;
     PPSLOCK = 0xAA;
     PPSLOCKbits.PPSLOCKED = 0x00;
+    end_critical_section();
 }
 
 void pps_lock(void) {
+    begin_critical_section();
     PPSLOCK = 0x55;
     PPSLOCK = 0xAA;
     PPSLOCKbits.PPSLOCKED = 0x01;
+    end_critical_section();
 }
 
 /* ************************************************************************** */

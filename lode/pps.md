@@ -4,7 +4,7 @@ PPS allows flexible remapping of digital I/O functions on PIC18 Q41/Q43 family m
 
 ## Lock/Unlock Pattern
 
-PPS registers are protected. The system must unlock before configuration and lock afterward:
+K42 resets with PPS unlocked. Configure the routes, then lock. If reconfiguring later, check PPS1WAY before calling `pps_unlock()`. The [driver](../src/pps.c) preserves interrupt state around each key sequence; callers need not disable interrupts throughout initialization.
 
 ```c
 // During initialization (in project's startup.c)
@@ -61,6 +61,6 @@ Project defines pins in `pins.h` (or via code generation):
 
 ## Key Files
 
-- `pps/pps_in.c` - Input pin assignment functions
-- `pps/pps_out.c` - Output pin assignment functions
-- `pps/pps_lock.c` - Lock/unlock functionality
+- [pps.h](../pps.h) — pin encodings and driver API
+- [pps.c](../src/pps.c) — input/output routing and locking
+- [pps_values.h](../src/pps_values.h) — family-specific output selectors

@@ -403,6 +403,7 @@ uint8_t read_config_data(NVM_address_t address) {
     // Read one byte from config to TABLAT
     SELECT_CONFIG();
     asm("TBLRD");
+    SELECT_FLASH(); // ordinary ROM accesses (including printf) use TBLRD too
     return TABLAT;
 }
 

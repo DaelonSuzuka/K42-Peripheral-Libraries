@@ -88,6 +88,11 @@ extern void flash_write_block(NVM_address_t address, uint8_t *source);
 // Read a single byte of flash
 extern uint8_t flash_read_byte(NVM_address_t address);
 
+#if FAMILY_K42
+// Configuration space includes DIA and DCI (NVMCON1.REG = x1).
+extern uint8_t read_config_data(NVM_address_t address);
+#endif
+
 // Write a single byte of flash
 extern void flash_write_byte(NVM_address_t address, uint8_t data);
 

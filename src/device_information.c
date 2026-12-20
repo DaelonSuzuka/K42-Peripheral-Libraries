@@ -60,11 +60,16 @@ device_configuration_t DCI;
 
 /* ************************************************************************** */
 
-// this macro helps streamline grabbing the DIA values
+// K42 maps both tables into configuration space (DS40001919G, Register 13-1).
+#if FAMILY_K42
+#define READ_INFO_BYTE read_config_data
+#else
+#define READ_INFO_BYTE flash_read_byte
+#endif
 #define READ_CONFIG(area, register)                                            \
     do {                                                                       \
         for (uint8_t i = 0; i < register##_SIZE; i++) {                        \
-            area.register##_bytes[i] = flash_read_byte(register##_ADDRESS + i);       \
+            area.register##_bytes[i] = READ_INFO_BYTE(register##_ADDRESS + i);  \
         }                                                                      \
     } while (0)
 

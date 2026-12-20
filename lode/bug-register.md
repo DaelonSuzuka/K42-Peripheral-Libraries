@@ -5,6 +5,11 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Open
 
+- **Q43 identity format**: the Q43 DIA table gives nine MUI words and eight
+  EUI words at `0x2C0014`, not the K42 six and ten. Revisit the serial-number
+  length and read command before adopting on Q43. Changing the externally
+  visible identifier needs a compatibility decision.
+
 - **uart_impl.h baud table assumes 64 MHz FOSC**: `baudTable[]` values are only
   correct at 64 MHz HFINTOSC with BRGS=1. No compile-time guard. Same class as
   the `delay_us()` clock dependency noted in project roadmaps.
@@ -14,6 +19,13 @@ fixing (moved to Resolved) so the analysis travels with the code.
   (K42 DS40001919G §31.3). Not used by the AT-200 console.
 
 ## Resolved
+
+- **[K42 device information](../src/device_information.c)** previously selected
+  program flash. DS40001919G Register 13-1 requires REG=x1 for DIA and DCI.
+  Read through `read_config_data()` and return to REG=10 for ROM. Verify PCNT
+  (28 or 48) and the six MUI words on a real chip. MPLAB SIM returned 255 for
+  PCNT and did not distinguish the two selectors. `hexMUI` supplies JUDI's
+  serial number; EEPROM allocation uses `_EEPROMSIZE`, not DCI.
 
 - **[Timer0 sync](../timer.h)** is active low: enabling clock synchronization
   clears ASYNC. Verified against the K42, Q41 and Q43 register descriptions.
