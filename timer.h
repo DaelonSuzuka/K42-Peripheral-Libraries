@@ -11,8 +11,8 @@
 #define timer0_clock_source(value) T0CON1bits.CS = value
 #define timer0_prescale(value) T0CON1bits.CKPS = value
 #define timer0_postscale(value) T0CON0bits.OUTPS = value
-#define timer0_clock_sync_enable() T0CON1bits.ASYNC = 1
-#define timer0_clock_sync_disable() T0CON1bits.ASYNC = 0
+#define timer0_clock_sync_enable() T0CON1bits.ASYNC = 0
+#define timer0_clock_sync_disable() T0CON1bits.ASYNC = 1
 
 // General manipulation
 #define timer0_start() T0EN = 1

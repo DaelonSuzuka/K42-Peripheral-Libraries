@@ -15,6 +15,13 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Resolved
 
+- **[Timer0 sync](../timer.h)** is active low: enabling clock synchronization
+  clears ASYNC. Verified against the K42, Q41 and Q43 register descriptions.
+  No AT-200 caller relies on the former inverted macros.
+- **[K42 PPS](../src/pps_values.h)** assigned CCP4's output code to CCP3 too.
+  The [K42 output table](../docs/pps_k42.md) has the correct selectors: `0x0B`
+  for CCP3 and `0x0C` for CCP4. Verified both output functions in MPLAB SIM.
+
 - **[K42 NVM](../src/nonvolatile_memory.c): reads could race an EEPROM write.**
   Writes intentionally return before completion. Poll WR before setting up
   the next EEPROM access or loading TBLPTR for a controller operation, outside
