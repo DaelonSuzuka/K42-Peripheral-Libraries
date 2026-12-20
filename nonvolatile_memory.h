@@ -34,7 +34,8 @@ void nvm_activate(NVM_address_t address, enum nvm_operations operation);
 // Read one byte from EEPROM at address
 extern uint8_t internal_eeprom_read(NVM_address_t address);
 
-// Write one byte to EEPROM at address
+// On K42, return after starting the byte write. Subsequent EEPROM and flash
+// controller operations wait for it; return does not imply persistence.
 extern void internal_eeprom_write(NVM_address_t address, uint8_t data);
 
 /* ************************************************************************** */

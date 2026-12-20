@@ -15,6 +15,22 @@ fixing (moved to Resolved) so the analysis travels with the code.
 
 ## Resolved
 
+- **[K42 NVM](../src/nonvolatile_memory.c): reads could race an EEPROM write.**
+  Writes intentionally return before completion. Poll WR before setting up
+  the next EEPROM access or loading TBLPTR for a controller operation, outside
+  the unlock window (DS40001919G §13.3.4). MPLAB SIM cleared WR too early to
+  test contention. On silicon, write one byte and immediately read a *different*
+  known byte to avoid mistaking the last NVMDAT value for a successful read.
+- **K42 flash byte writes** tested each masked bit against 1, missing erase
+  requests above bit zero. MPLAB SIM: write `00`, `80`, `81` to the same scratch
+  byte and read after each. Formerly `00 00 81`; now `00 80 81`. Also verify a
+  sentinel in the last byte of the same row. The tuner table has its own test
+  for transitions; this path matters for `flash` and `romedit`.
+- **[Critical sections](../src/interrupt.c)** used to enable interrupts on every
+  exit. The outermost pair now preserves GIE. Exercise a nested EEPROM write
+  with interrupts initially on and off; neither inner exit may enable them.
+  Don't block waiting for ISR-driven UART space inside a critical section.
+
 - **[UART RX ISR](../src/uart_impl.h): hardware FIFO overflow stopped reception.**
   The earlier benign assessment confused software drop-newest with hardware
   recovery. K42 DS40001919G §§31.2.2.6, 31.10: `RUNOVF` defaults to zero.

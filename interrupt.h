@@ -89,7 +89,7 @@
     81      | IRQ_CLC4      | CLC4 Interrupt 
 */
 
-// 
+// Pair every begin/end. Only the outermost end restores the incoming GIE.
 extern void begin_critical_section(void);
 extern void end_critical_section(void);
 

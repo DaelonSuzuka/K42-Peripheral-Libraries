@@ -3,8 +3,23 @@
 
 /* ************************************************************************** */
 
-void begin_critical_section(void) { INTCON0bits.GIE = 0; }
-void end_critical_section(void) { INTCON0bits.GIE = 1; }
+static unsigned char criticalDepth;
+static unsigned char savedGIE;
+
+void begin_critical_section(void) {
+    unsigned char enabled = INTCON0bits.GIE;
+    INTCON0bits.GIE = 0;
+    if (criticalDepth == 0) {
+        savedGIE = enabled;
+    }
+    criticalDepth++;
+}
+
+void end_critical_section(void) {
+    if (criticalDepth && --criticalDepth == 0) {
+        INTCON0bits.GIE = savedGIE;
+    }
+}
 
 /* ************************************************************************** */
 

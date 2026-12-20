@@ -38,6 +38,14 @@ void nonvolatile_memory_init(void) {
 
 #if FAMILY_K42
 
+// EEPROM programming runs in parallel with the CPU. Until WR clears, the
+// controller locks NVMCON1, NVMADR and NVMDAT (DS40001919G §13.3.4).
+// Wait before setting up the NEXT operation, never inside the unlock sequence.
+static void wait_for_nvm(void) {
+    while (NVMCON1bits.WR) {
+    }
+}
+
 // NVM internal utility macros
 #define SELECT_EEPROM() NVMCON1bits.REG = 0
 #define SELECT_CONFIG() NVMCON1bits.REG = 1
@@ -74,8 +82,8 @@ void nvm_write(void) {
     Both read and write operations follow the same basic sequence, with the
     major difference being time required.  Reading from EEPROM only takes one
     cycle after the operation is started.  Writing to EEPROM takes up to 4ms.
-    Other user code could be executed during that time, but in this application
-    we will choose to wait for it to finish.
+    Return as soon as the write starts. The next EEPROM or flash operation
+    waits for completion if the caller hasn't already filled that time.
 
     Read:
     1) Load the desired address into EEADR(and EEADRH)
@@ -94,6 +102,7 @@ void nvm_write(void) {
 uint8_t internal_eeprom_read(NVM_address_t address) {
     LOG_TRACE({ println("eeprom_read"); });
 
+    wait_for_nvm();
     NVMADRH = address >> 8;
     NVMADRL = address;
 
@@ -108,12 +117,7 @@ uint8_t internal_eeprom_read(NVM_address_t address) {
 
 void internal_eeprom_write(NVM_address_t address, uint8_t data) {
     LOG_TRACE({ println("eeprom_write"); });
-    // Wait for possible previous write to complete
-    if (NVMCON1bits.WR) {
-        LOG_DEBUG({ println("previous write not finished"); });
-        while (NVMCON1bits.WR) {
-        }
-    }
+    wait_for_nvm();
 
     NVMADRH = (uint8_t)(address >> 8);
     NVMADRL = (uint8_t)address;
@@ -254,6 +258,7 @@ void print_flash_buffer(NVM_address_t address, uint8_t *buffer) {
 
 static void set_TBLPTR(NVM_address_t address) {
     LOG_DEBUG({ print_nvm_address_ln(address); });
+    wait_for_nvm();
     TBLPTR = address;
     //! There should be a log statement here, but it causes a serious bug
 }
@@ -286,21 +291,15 @@ static void set_TBLPTR(NVM_address_t address) {
 // Write one byte into flash memory at (address)
 void flash_write_byte(NVM_address_t address, uint8_t data) {
     LOG_TRACE({ println("flash_write_byte"); });
-    SELECT_FLASH();
 
-    // if existingData is already what we want, then we're done
+    // flash_read_byte waits for any EEPROM write before selecting flash.
     uint8_t existingData = flash_read_byte(address);
     if (existingData == data) {
         return;
     }
 
-    // compare the two datas bit-by-bit, checking for 0->1 transitions
-    bool mustErase = false;
-    for (uint8_t i = 0; i < 8; i++) {
-        if (((existingData & (1 << i)) == 0) && ((data & (1 << i)) == 1)) {
-            mustErase = true;
-        }
-    }
+    // Any requested one that is currently zero needs an erase.
+    bool mustErase = (data & ~existingData) != 0;
 
     // Read existing block into buffer
     uint8_t buffer[FLASH_BUFFER_SIZE];
