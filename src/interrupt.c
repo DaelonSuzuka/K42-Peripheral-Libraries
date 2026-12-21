@@ -7,10 +7,15 @@ static unsigned char criticalDepth;
 static unsigned char savedGIE;
 
 void begin_critical_section(void) {
-    unsigned char enabled = INTCON0bits.GIE;
-    INTCON0bits.GIE = 0;
-    if (criticalDepth == 0) {
-        savedGIE = enabled;
+    // XC8 2.45 can overlay a local copy of GIE with the live argument
+    // of an indirect caller (UARTx_tx_char). Branch before masking instead.
+    if (INTCON0bits.GIE) {
+        INTCON0bits.GIE = 0;
+        if (criticalDepth == 0) {
+            savedGIE = 1;
+        }
+    } else if (criticalDepth == 0) {
+        savedGIE = 0;
     }
     criticalDepth++;
 }

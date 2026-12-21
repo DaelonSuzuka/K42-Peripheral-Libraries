@@ -29,6 +29,12 @@ fixing (moved to Resolved) so the analysis travels with the code.
   `help` returned 282 bytes both ways: check the actual command names over
   more than one wrap, then `version -j` and fresh JUDI RF across `judi reset`.
 
+- **[Critical entry](../src/interrupt.c), same XC8 overlay one call later**:
+  on the Z-30 18F57K42, `UART2_tx_char@data` and `begin_critical_section@enabled`
+  both landed at `0x0B`. The shell echoed `01` bytes (incoming GIE), while JUDI
+  strings were readable. Branch on GIE before masking instead of saving it in
+  a local. Check both the UART argument and every callee up to the enqueue.
+
 - **[Interrupt init](../src/interrupt.c)** skipped PIE0 and PIE10, plus
   PIE11–15 where present. Preload HLVDIE and CLC4IE before calling it;
   both must clear before global enable. Reset defaults hid the omission.
